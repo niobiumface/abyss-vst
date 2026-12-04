@@ -27,7 +27,7 @@ namespace AbyssSetup
 
         public SetupForm()
         {
-            Text = "Abyss 1.0.0 Setup";
+            Text = "Abyss 1.0.1 Setup";
             Font = new Font("Segoe UI", 9f);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;

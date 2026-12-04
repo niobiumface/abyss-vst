@@ -14,7 +14,7 @@ PRESSURE stains the screen red and, at the top of the range, pulls the picture a
 
 ## Install
 
-Download `Abyss-1.0.0-Windows.zip` from the [releases](https://github.com/niobiumface/abyss-vst/releases) page and run `AbyssSetup.exe`.
+Download `Abyss-1.0.1-Windows.zip` from the [releases](https://github.com/niobiumface/abyss-vst/releases) page and run `AbyssSetup.exe`.
 
 The installer lists the usual VST3 folders and lets you tick more than one. **Add folder…** appends any other directory. Install copies `Abyss.vst3` into every folder you leave checked. Restart the DAW and rescan plugins. Abyss shows up as **Abyss** by **n-f.pro**.
 
