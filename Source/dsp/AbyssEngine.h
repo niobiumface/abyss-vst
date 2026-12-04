@@ -81,6 +81,8 @@ private:
     SubOscillator sub;
     Darkener darkener;
     PressureComp comp;
+    bool darkenerStale = true;   // Darkener lief zuletzt nicht (d == 0): Zustand vor Wiedereinstieg zuruecksetzen
+    float compGain = 1.0f;       // letzte Kompressor-Verstaerkung: weiterrechnen, bis sie nach p == 0 wieder 1 ist
     AutoGain autoGain;
 
     Path paths[3];

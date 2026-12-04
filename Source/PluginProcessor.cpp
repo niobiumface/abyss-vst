@@ -141,7 +141,21 @@ void AbyssAudioProcessor::setStateInformation (const void* data, int sizeInBytes
     {
         auto tree = juce::ValueTree::fromXml (*params);
         if (tree.isValid())
+        {
             apvts.replaceState (tree);
+
+            // replaceState setzt nur Parameter, deren gespeicherter Wert sich im Baum geändert hat.
+            // Bool-/Choice-Parameter können roh z. B. 0.85 halten, während der Baum schon den
+            // gerasterten Wert 1 hat – dann bliebe 0.85 stehen (pluginval „Plugin state restoration").
+            for (auto* p : getParameters())
+                if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+                    if (auto* raw = apvts.getRawParameterValue (rp->getParameterID()))
+                    {
+                        const float norm = rp->convertTo0to1 (raw->load());
+                        if (rp->getValue() != norm)
+                            rp->setValueNotifyingHost (norm);
+                    }
+        }
     }
 
     sendChangeMessage();

@@ -27,7 +27,9 @@ void AbyssEngine::resetDsp() noexcept
     tracker.reset();
     sub.reset();
     darkener.reset();
+    darkenerStale = true;
     comp.reset();
+    compGain = 1.0f;
     autoGain.reset();
     for (auto& path : paths)
     {
@@ -191,6 +193,8 @@ void AbyssEngine::renderOversampled (int numSamples, int numChannels, bool drive
             float x = up.getSample ((size_t) c, (size_t) i);
             if (doDrive)
                 x = path.drive.process (x, p, c);
+            else
+                path.drive.markIdle();
             acc += (double) x * (double) x;
             if (k != 1.0f)
                 x *= k;
@@ -435,6 +439,12 @@ void AbyssEngine::processChunk (float* const* data, int numSamples, int numChann
             const float gv2 = 0.75f * smoothstep (0.45f, 1.0f, d) * sub2;
             add = s1 * gv1 + s2 * gv2;
 
+            if (darkenerStale)
+            {
+                darkener.prime (wetL, wetR, numChannels);
+                darkenerStale = false;
+            }
+
             float mL, mR;
             darkener.process (d, wetL, wetR, numChannels, mL, mR);
             const float m = 1.0f - 0.30f * d;
@@ -442,11 +452,17 @@ void AbyssEngine::processChunk (float* const* data, int numSamples, int numChann
             wetR = numChannels > 1 ? (mR * m + add) : wetL;
             anyProcess = true;
         }
+        else
+        {
+            darkenerStale = true;
+        }
 
-        if (p > 0.0f)
+        // Kompressor erst abschalten, wenn seine Verstaerkung nach p == 0 wieder bei 1 ist,
+        // sonst springt der Pegel beim Erreichen von p == 0.
+        if (p > 0.0f || compGain < 0.9999f)
         {
             comp.setPressure (p);
-            comp.process (wetL, wetR, numChannels);
+            compGain = comp.process (wetL, wetR, numChannels);
             anyProcess = true;
         }
 

@@ -26,6 +26,16 @@ void Darkener::reset() noexcept
     lastShelf = -100.0f;
 }
 
+void Darkener::prime (float inL, float inR, int channels) noexcept
+{
+    reset();
+    // TPT-SVF im Gleichgewicht: Bandpass-Zustand 0, Tiefpass-Zustand = Eingang.
+    lp1L.ic2 = lp2L.ic2 = inL;
+    const float r = channels > 1 ? inR : inL;
+    lp1R.ic2 = lp2R.ic2 = r;
+    hf.ic2 = channels > 1 ? 0.5f * (inL + inR) : inL;
+}
+
 void Darkener::process (float depth01, float inL, float inR, int channels,
                         float& outL, float& outR) noexcept
 {

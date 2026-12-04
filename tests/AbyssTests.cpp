@@ -1076,7 +1076,12 @@ void testAutomation()
         };
         const float steadyHi = measureSteady (high);
         const float steadyLo = measureSteady (low);
-        const float steady = std::max (steadyHi, steadyLo);
+        // Der Vergleichswert ist der steilste eingeschwungene Zustand auf dem ganzen Weg, nicht nur an den Enden:
+        // DEPTH ist bei ~90 % bei 110 Hz lauter/steiler als bei 0 oder 100 %, die Rampe dorthin ist kein Klick.
+        float steadyMid = 0.0f;
+        for (float t : { 0.25f, 0.5f, 0.75f, 0.9f })
+            steadyMid = std::max (steadyMid, measureSteady (low + t * (high - low)));
+        const float steady = std::max ({ steadyHi, steadyLo, steadyMid });
         float burst = 0.0f;
         float peak = 0.0f;
         int burstAt = 0;
@@ -1460,9 +1465,36 @@ void testEditorCpu()
     host.proc.animate.store (false);
     editor->setVisible (false);
     editor->setVisible (true);
-    const double idle = sample (10.0, false, *editor, host.proc);
-    const double moving = sample (10.0, true, *editor, host.proc);
-    std::printf ("editor idle %.2f%% animating %.2f%%\n", idle, moving);
+    // Aufwärmen: erstes Zeichnen, Sprite-Skalierung und Fenster-Setup gehören nicht zur Leerlauf-CPU.
+    sample (2.0, false, *editor, host.proc);
+    const double idleRaw = sample (10.0, false, *editor, host.proc);
+    const double movingRaw = sample (10.0, true, *editor, host.proc);
+
+    // Grundlast der Mess-Schleife selbst (Dispatch-Loop, Prozess-Threads) mit verstecktem Editor abziehen.
+    // Ohne diesen Abzug schwankte "idle" zwischen 0.8 und 2.2 % und lag oft über "animating" – gemessen
+    // wurde also die Schleife, nicht der Editor.
+    host.proc.animate.store (false);
+    editor->setVisible (false);
+    FILETIME c {}, e {}, k0 {}, u0 {}, k1 {}, u1 {};
+    GetProcessTimes (GetCurrentProcess(), &c, &e, &k0, &u0);
+    const auto t0 = juce::Time::getMillisecondCounter();
+    while (juce::Time::getMillisecondCounter() - t0 < 10000u)
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (20);
+    GetProcessTimes (GetCurrentProcess(), &c, &e, &k1, &u1);
+    auto secs = [] (const FILETIME& a, const FILETIME& b)
+    {
+        ULARGE_INTEGER ua, ub;
+        ua.LowPart = a.dwLowDateTime; ua.HighPart = a.dwHighDateTime;
+        ub.LowPart = b.dwLowDateTime; ub.HighPart = b.dwHighDateTime;
+        return (double) (ub.QuadPart - ua.QuadPart) * 1.0e-7;
+    };
+    const double baseline = 100.0 * (secs (k0, k1) + secs (u0, u1)) / 10.0;
+    editor->setVisible (true);
+
+    const double idle = std::max (0.0, idleRaw - baseline);
+    const double moving = std::max (0.0, movingRaw - baseline);
+    std::printf ("editor idle %.2f%% animating %.2f%% (raw %.2f / %.2f, baseline %.2f)\n",
+                 idle, moving, idleRaw, movingRaw, baseline);
     CHECK (idle < 1.0);
     CHECK (moving < 2.0);
     editor.reset();

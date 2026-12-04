@@ -10,6 +10,9 @@ class Darkener
 public:
     void prepare (double sampleRate) noexcept;
     void reset() noexcept;
+    // Setzt die Tiefpass-Zustände auf den eingeschwungenen Wert für das aktuelle Eingangssample,
+    // damit der Wiedereinstieg nach d == 0 nicht aus einem Null- oder Altzustand startet (Klick).
+    void prime (float inL, float inR, int channels) noexcept;
 
     // depth01 > 0. Processes one stereo (or mono) sample. Returns filtered main.
     void process (float depth01, float inL, float inR, int channels,
